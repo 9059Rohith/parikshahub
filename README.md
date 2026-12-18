@@ -62,5 +62,6 @@ The fallback stores its two PostgreSQL databases in PGlite and stores content-ad
 - [OpenAPI](docs/openapi.yaml)
 - [Event and queue catalogue](docs/events.md)
 - [Operations and measurements](docs/operations.md)
+- [Walkthrough on Google Drive](https://drive.google.com/open?id=1GuEjbYKsEh47jyVA4IPqSjbEn59KfEIe)
 - [Local walkthrough recording](docs/local-walkthrough.mp4)
 - [Submission draft notes](docs/submission-notes.md)

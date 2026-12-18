@@ -1,0 +1,356 @@
+openapi: 3.1.0
+info:
+  title: ParikshaHub local API
+  version: "1.0"
+servers:
+  - url: http://localhost:8080
+    description: Local runtime or Compose read service
+  - url: http://localhost:8081
+    description: Compose core service
+  - url: http://localhost:8082
+    description: Compose simulator
+paths:
+  /health:
+    get:
+      summary: Service readiness
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /api/login:
+    post:
+      summary: Authenticate a seeded candidate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"candidate":"demo-a","password":"demo-a-access"}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /api/admit:
+    get:
+      summary: Current private admit-card state
+      security:
+        - candidate: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /api/admit/download:
+    get:
+      summary: Download the candidate’s current PDF
+      security:
+        - candidate: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /api/verify/{token}:
+    get:
+      summary: Check whether a signed card is current
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /api/results:
+    get:
+      summary: List the authenticated candidate’s published revisions
+      security:
+        - candidate: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /api/payment:
+    post:
+      summary: Receive a simulated payment callback
+      security:
+        - sim: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"candidate":"demo-a","reference":"test-payment","amount":500,"success":true}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/command/{kind}:
+    post:
+      summary: Apply a validated exam command
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: {type: string}
+        - name: Idempotency-Key
+          in: header
+          schema: {type: string, maxLength: 180}
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"candidate":"demo-a","photo":"sha256-object-key"}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/clock:
+    put:
+      summary: Set or clear the clock override
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"at":null}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/photo:
+    post:
+      summary: Store a PNG and request card reissue
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"candidate":"demo-a","png":"base64 PNG"}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/uploads/{batch}/{part}:
+    put:
+      summary: Upload a base64 encoded batch segment
+      parameters:
+        - name: batch
+          in: path
+          required: true
+          schema: {type: string}
+        - name: part
+          in: path
+          required: true
+          schema: {type: integer}
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"total":2,"data":"base64 segment"}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/uploads/{batch}/complete:
+    post:
+      summary: Validate and ingest a complete batch
+      parameters:
+        - name: batch
+          in: path
+          required: true
+          schema: {type: string}
+      security:
+        - operator: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/state:
+    get:
+      summary: Inspect snapshot on the core service
+      security:
+        - operator: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/invariants:
+    get:
+      summary: Check seat, card, refund and publication invariants
+      security:
+        - operator: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/replay:
+    get:
+      summary: Rebuild journal in memory and return result digests
+      security:
+        - operator: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/rebuild:
+    post:
+      summary: Rebuild the result projection
+      security:
+        - operator: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/drain:
+    post:
+      summary: Process local outbox jobs (fallback runtime only)
+      security:
+        - operator: []
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /internal/job/{queue}:
+    post:
+      summary: Process a core queue message
+      parameters:
+        - name: queue
+          in: path
+          required: true
+          schema: {type: string}
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"id":"card-demo-a-1","data":{"candidate":"demo-a","cardVersion":1,"version":1,"trace":"demo"}}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /internal/project:
+    post:
+      summary: Apply a snapshot to the read service
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"version":1,"revision":1,"at":1790000000000,"reason":"Final key approved","results":[]}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /fault/{channel}:
+    post:
+      summary: Simulate downstream downtime
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          schema: {type: string}
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"down":true}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /deliver/{channel}:
+    post:
+      summary: Receive a signed vendor or department dispatch
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          schema: {type: string}
+      security:
+        - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"id":"department-1","data":{"type":"department","revision":1,"changes":[]}}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /pay:
+    post:
+      summary: Send simulated retrying gateway callbacks
+      security:
+        - operator: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+            example: {"candidate":"demo-a","reference":"ref-1","failFirst":true}
+      responses:
+        "200": {description: Successful operation}
+        "401": {description: Authentication required}
+        "409": {description: Operation conflicts with the current state}
+        "422": {description: Request validation failed}
+  /ops/outbox/{queue}:
+    get:
+      summary: Inspect pending jobs for a local fallback worker
+      security: [{operator: []}]
+      parameters:
+        - {name: queue, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Pending jobs in this queue}
+  /ops/outbox/{id}/ack:
+    post:
+      summary: Acknowledge a local fallback job
+      security: [{operator: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Job acknowledged}
+components:
+  securitySchemes:
+    operator: {type: http, scheme: bearer}
+    candidate: {type: http, scheme: bearer}
+    sim: {type: apiKey, in: header, name: x-sim-key}
+    signature: {type: apiKey, in: header, name: x-signature}

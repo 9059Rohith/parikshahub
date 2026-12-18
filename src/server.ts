@@ -15,8 +15,9 @@ app.disable('x-powered-by');
 app.use(express.json({limit:'12mb'}));
 app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff').set('X-Trace-Id',randomUUID());next();});
 const localDir=process.env.LOCAL_DATA_DIR??'.local';
-const coreDB=core?await connect(process.env.CORE_DB,local?join(localDir,'core'):undefined):null;
-const readDB=read?await connect(process.env.READ_DB,local?join(localDir,'read'):undefined):null;
+const persist=local&&process.env.TEST_IN_MEMORY!=='1';
+const coreDB=core?await connect(process.env.CORE_DB,persist?join(localDir,'core'):undefined):null;
+const readDB=read?await connect(process.env.READ_DB,persist?join(localDir,'read'):undefined):null;
 const files=objects();
 if(coreDB){await init(coreDB);await files.init();}
 const opsKey=process.env.OPS_KEY??'demo-ops';
@@ -127,6 +128,14 @@ if(coreDB){
     await finishCoreJob(coreDB,files,{...job,queue,at:now()});r.json({ok:true});
   });
   if(local){
+    app.get('/ops/outbox/:queue',requireOps,async(q,r)=>{
+      const queue=z.enum(queues).parse(q.params.queue);
+      const entries=await getOutbox(coreDB,now());
+      r.json(entries.filter(entry=>entry.queue===queue));
+    });
+    app.post('/ops/outbox/:id/ack',requireOps,async(q,r)=>{
+      await sent(coreDB,String(q.params.id));r.json({ok:true});
+    });
     app.post('/ops/drain',requireOps,async(_q,r)=>{
       let completed=0;
       for(let batch=await getOutbox(coreDB,now());batch.length;batch=await getOutbox(coreDB,now())){

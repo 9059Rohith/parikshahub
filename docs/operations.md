@@ -25,6 +25,22 @@ Latency includes failed requests. The load script logged 117.4 attempted req/s d
 
 Compose includes versioned services and local containers for PostgreSQL, Redis and object storage. PostgreSQL is canonical. Keep Redis write-ahead persistence enabled and preserve job IDs for the recovery horizon. Restore the database and object store together. Before releasing results, compare counts and replay digests, confirm the projector is current, and test reader availability with the core stopped.
 
-The Compose file passed configuration validation. The Docker engine was unavailable on the verification machine, so BullMQ recovery, S3, and provider downtime were not tested there. The local recovery test kept the core running, killed a separate card worker after a PDF commit and before acknowledgement, and verified that a replacement completed all eight cards without gaps or duplicate issues.
+The local recovery test kept the core running and killed a separate card worker after a PDF commit and before acknowledgement. A replacement completed all eight cards with one ready issue per candidate.
+
+## Distributed verification
+
+A fresh Compose project ran PostgreSQL 16, Redis 7 with BullMQ, the S3-compatible Adobe S3Mock 3.12.0, separate core/read/simulator processes and the four worker pools. The HTTP journey ended with two applicants, two seats, two sheets and one published revision. It exercised an interrupted two-part scan, duplicate submissions from two hubs, card reissue, revised scores and rebuilding the result projection. The demo S3 store keeps its files in a named volume across restarts.
+
+With the published fixture in place, I stopped the core and scoring processes together and drove 1,000 authenticated result lookups from the read container at concurrency 20. All 1,000 returned a published result. Measured throughput was 415.7 requests/s, p50 was 41.07 ms, p95 was 84.22 ms and p99 was 174.42 ms. This short single-host run uses one synthetic candidate and a warmed read database. It does not establish production, cold-cache or multi-candidate performance.
+
+Reproduce on a fresh Compose project in which the demo fixture has finished seeding:
+
+```sh
+docker compose stop core scoring
+docker compose exec -T read npm run load -- 1000 20 demo-a
+docker compose start core scoring
+```
+
+The benchmark exits nonzero for a request error or a missing result. This is a read-availability check. The separate card recovery experiment tests the narrower commit-before-acknowledgement failure window.
 
 For planning only, budget for one primary PostgreSQL instance, two read replicas, durable Redis, at least two API replicas, independently scaled workers and object storage plus egress. Messaging cost is driven separately by measured volume and vendor contracts. No billable infrastructure is configured for this submission.

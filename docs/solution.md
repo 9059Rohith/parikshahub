@@ -56,7 +56,7 @@ flowchart LR
 | 9 | Local HTTP repeats an upheld objection and checks one refund ledger state. | Integrate idempotent provider refunds and exercise 12,000 objections. |
 | 10 | Local HTTP changes three answers, drops one question, re-scores and publishes the revised marks. | Candidate-facing per-question diff and explicit separately versioned shift statistics. |
 | 11 | Scoring event IDs and key-specific result identity support retry. | Live kill/restart during 300,000-sheet rescoring. |
-| 12 | Local HTTP asserts no early visibility, then successful bounded read. SQL tests check exact boundary. | Prove peak availability with core and scoring stopped in Compose. |
+| 12 | The HTTP journey checks the publication gate and SQL tests check its exact boundary. Compose served 1,000 authenticated lookups with zero errors while both core and scoring were stopped. | Longer, mixed-candidate load at the production peak. |
 | 13 | Vendor model has 100/s queue limit, 2% deterministic missing-receipt simulation and fallback. | Large run, delivery reconciliation and durable simulator receipts. |
 | 14 | SQL tests preserve revisions and tolerate reordered releases. Signed department notifications queue selection changes. | Correction of specific shift statistics, late-department proof and a delivery ledger that survives simulator restart. |
 | 15 | Local HTTP checks stale attendance; unit test checks absent candidates cannot score. | Offline batch ingestion with centre signature and clock skew. |

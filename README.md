@@ -8,7 +8,7 @@ A runnable take-home prototype for the fictional Saptagiri State Recruitment Boa
 docker compose up --build
 ~~~
 
-Open [Candidate portal](http://localhost:8080). The seed container waits for the services and creates two candidates with admit cards and a published result.
+Open [Candidate portal](http://localhost:8080). If a host port is in use, set READ_PORT, CORE_PORT or SIMULATOR_PORT before starting Compose. Their defaults are 8080, 8081 and 8082. The seed container waits for the services and creates two candidates with admit cards and a published result.
 
 | Role | Local access |
 | --- | --- |
@@ -54,7 +54,7 @@ npm run load -- 1000 20
 node --import tsx src/restart.ts
 ~~~
 
-The fallback stores its two PostgreSQL databases in PGlite and stores content-addressed files on disk. It uses an explicit local drain command to process the persisted outbox. This is a functional test path. Worker isolation, Redis recovery and S3 behavior must be verified on Compose.
+The fallback stores its two PostgreSQL databases in PGlite and stores content-addressed files on disk. It uses an explicit local drain command to process the persisted outbox. This is a functional test path. The distributed journey was also verified with PostgreSQL, BullMQ and S3Mock. The worker kill-before-acknowledgement test runs separately in local mode. See the operations document for the read-service outage experiment.
 
 ## Documentation
 
@@ -64,4 +64,4 @@ The fallback stores its two PostgreSQL databases in PGlite and stores content-ad
 - [Operations and measurements](docs/operations.md)
 - [Walkthrough on Google Drive](https://drive.google.com/open?id=1GuEjbYKsEh47jyVA4IPqSjbEn59KfEIe)
 - [Local walkthrough recording](docs/local-walkthrough.mp4)
-- [Submission draft notes](docs/submission-notes.md)
+- [Verified failure experiments](docs/operations.md#distributed-verification)
